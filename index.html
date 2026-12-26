@@ -56,8 +56,8 @@ canvas{display:block;outline:none;touch-action:none}
   }, { capture: true, passive: true });
   window.tinyChaosSound = () => wake(true);   // the game's own "resume" button
 }
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":11606724,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const PACKED = {"index.wasm": {"path": "index-wasm.txt?v=0.4.0", "gz": 13406344, "raw": 39514754}, "index.pck": {"path": "index-pck.txt?v=0.4.0", "gz": 13992992, "raw": 11606724}};   // filled by tools/web/pack.py: gzip parts + sizes, so phones download ~4x less
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15641132,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const PACKED = {"index.wasm": {"path": "index-wasm.txt?v=0.5.0", "gz": 13406344, "raw": 39514754}, "index.pck": {"path": "index-pck.txt?v=0.5.0", "gz": 18601740, "raw": 15641132}};   // filled by tools/web/pack.py: gzip parts + sizes, so phones download ~4x less
 const load = document.getElementById('load'), fill = document.getElementById('fill'), msg = document.getElementById('msg');
 const fail = e => { console.error(e); msg.textContent = 'המשחק לא נטען: ' + (e && e.message || e) + '. כדאי לרענן את הדף.'; };
 const missing = typeof Engine === 'undefined' ? ['engine'] : Engine.getMissingFeatures({ threads: false });
