@@ -30,8 +30,8 @@ canvas{display:block;outline:none;touch-action:none}
 <script src="index.js"></script>
 <script>
 {
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":8854296,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const PACKED = {"index.wasm": {"path": "index-wasm.txt?v=0.2.0", "gz": 13406344, "raw": 39514754}, "index.pck": {"path": "index-pck.txt?v=0.2.0", "gz": 10470232, "raw": 8854296}};   // filled by tools/web/pack.py: gzip parts + sizes, so phones download ~4x less
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":11590876,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const PACKED = {"index.wasm": {"path": "index-wasm.txt?v=0.3.0", "gz": 13406344, "raw": 39514754}, "index.pck": {"path": "index-pck.txt?v=0.3.0", "gz": 13976048, "raw": 11590876}};   // filled by tools/web/pack.py: gzip parts + sizes, so phones download ~4x less
 const load = document.getElementById('load'), fill = document.getElementById('fill'), msg = document.getElementById('msg');
 const fail = e => { console.error(e); msg.textContent = 'המשחק לא נטען: ' + (e && e.message || e) + '. כדאי לרענן את הדף.'; };
 const missing = typeof Engine === 'undefined' ? ['engine'] : Engine.getMissingFeatures({ threads: false });
