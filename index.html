@@ -27,7 +27,7 @@ canvas{display:block;outline:none;touch-action:none}
 <div id="track" role="progressbar" aria-label="טעינה"><div id="fill"></div></div>
 <div id="msg" dir="auto">טוענים קצת כאוס...</div>
 </div>
-<script src="index.js"></script>
+<script src="index.js?v=0.5.1"></script>
 <script>
 {
 // Phones drop the sound when the player leaves the game, and do not always give it back, even when the browser says
@@ -56,8 +56,11 @@ canvas{display:block;outline:none;touch-action:none}
   }, { capture: true, passive: true });
   window.tinyChaosSound = () => wake(true);   // the game's own "resume" button
 }
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15641132,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const PACKED = {"index.wasm": {"path": "index-wasm.txt?v=0.5.0", "gz": 13406344, "raw": 39514754}, "index.pck": {"path": "index-pck.txt?v=0.5.0", "gz": 18601740, "raw": 15641132}};   // filled by tools/web/pack.py: gzip parts + sizes, so phones download ~4x less
+// The game's second save copy (see save.gd). Private windows may refuse storage: then only the save file is used.
+window.tinyChaosStore = { load: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, save: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15641772,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const PACKED = {"index.wasm": [["parts/de77cb28ef552fe1a717.bin", 524288], ["parts/f65f59ce85e29061114b.bin", 524288], ["parts/6df5e2cffe06729ca528.bin", 524288], ["parts/b4be7c61dcef63f3da27.bin", 524288], ["parts/522cae2ff642bffbe2b8.bin", 524288], ["parts/745a9d1b7c405f957a83.bin", 524288], ["parts/54ed1546d5737de04e1d.bin", 524288], ["parts/c34f1ee4584f9ec90c3c.bin", 524288], ["parts/aa6e96707fee00bff29a.bin", 524288], ["parts/02a13307a180de7d704a.bin", 524288], ["parts/5285d523f0c6eb987c1d.bin", 524288], ["parts/0b7e5f489c066b246af7.bin", 524288], ["parts/6e9b437d7f8d274ee4d3.bin", 524288], ["parts/6be9ab990ff5808c8e44.bin", 524288], ["parts/ab1dfb32826bfc916c76.bin", 524288], ["parts/d6ae201a53530802c75d.bin", 524288], ["parts/855ade751e66ef21ba1b.bin", 524288], ["parts/297aae926408972430e1.bin", 524288], ["parts/975ec47869c1459e9cfe.bin", 524288], ["parts/17441bfbde292002a6e7.bin", 93286]], "index.pck": [["parts/124e31a7f7ccba600fc6.bin", 524288], ["parts/fa633f78a51a8fc93190.bin", 524288], ["parts/162e8df2c21d4f3c3b39.bin", 524288], ["parts/ff258297f2f0013fe0a5.bin", 524288], ["parts/418f8ce2f68dade4b15b.bin", 524288], ["parts/54b2d2cd3bbb847745c6.bin", 524288], ["parts/842821e559a05933e467.bin", 524288], ["parts/c4603f2e14945bdd52d0.bin", 524288], ["parts/9892d69dcfc3d2fe7b26.bin", 524288], ["parts/c41959be07e478339993.bin", 524288], ["parts/b2d0fdd8125004bf07bd.bin", 524288], ["parts/2deee37d5c6300f20cf8.bin", 524288], ["parts/6380aa2ae7ab951ab1d1.bin", 524288], ["parts/e091c22e305507462cd7.bin", 524288], ["parts/95858bf522405e96a7e0.bin", 524288], ["parts/eeb19355bfe6e831e311.bin", 524288], ["parts/1b31679afd44ef7c6252.bin", 524288], ["parts/576497382625c5281f17.bin", 524288], ["parts/7698cc6f59e0475bb74a.bin", 524288], ["parts/fa112acded4a132c749e.bin", 524288], ["parts/06348c6b0551610a7b8b.bin", 524288], ["parts/46aebccdc1cf8efce63d.bin", 524288], ["parts/ddd36622002ac685cd7f.bin", 524288], ["parts/de3b55549d63055f109f.bin", 524288], ["parts/041066b1668346014b2b.bin", 524288], ["parts/bce6001a605da5572ecb.bin", 524288], ["parts/b02f006a5a04e71c208e.bin", 320434]]};   // filled by tools/web/pack.py: gzip parts + sizes, so phones download ~4x less
 const load = document.getElementById('load'), fill = document.getElementById('fill'), msg = document.getElementById('msg');
 const fail = e => { console.error(e); msg.textContent = 'המשחק לא נטען: ' + (e && e.message || e) + '. כדאי לרענן את הדף.'; };
 const missing = typeof Engine === 'undefined' ? ['engine'] : Engine.getMissingFeatures({ threads: false });
@@ -66,19 +69,41 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 if (missing.length) fail(new Error('הדפדפן לא תומך ב-WebGL 2'));
 else if (PACKED && typeof DecompressionStream === 'undefined') fail(new Error('נדרש iOS 16.4 ומעלה'));
 else {
-  let done = 0; const total = PACKED ? Object.values(PACKED).reduce((a, f) => a + f.gz, 0) : 1;
-  const real = window.fetch.bind(window);
+  // Weak connections: parts come four at a time, a stuck part is asked for again, and finished parts stay on the phone,
+  // so closing the page never starts the download over and the next visit downloads nothing.
+  const all = PACKED ? Object.values(PACKED).flat() : [], total = all.reduce((a, f) => a + f[1], 0) || 1, real = window.fetch.bind(window);
+  let done = 0, active = 0, slow = false; const queue = [];
+  const mb = n => (n / 1048576).toFixed(1);
+  const show = n => { done += n; fill.style.width = Math.max(2, Math.min(96, 100 * done / total)) + '%';
+    msg.textContent = done >= total ? 'עוד רגע מתחילים...' : (slow ? 'האינטרנט חלש, ממשיכים לנסות... ' : 'טוענים קצת כאוס... ') + mb(done) + ' מתוך ' + mb(total) + ' מגה'; };
+  const store = PACKED && window.caches ? caches.open('tiny-chaos').catch(() => null) : Promise.resolve(null);
+  store.then(async c => { if (!c) return; const keep = new Set(all.map(f => new URL(f[0], location.href).href)); for (const k of await c.keys()) if (!keep.has(k.url)) c.delete(k); }).catch(() => {});
+  const download = async ([path, size]) => {
+    const cache = await store;
+    try { const h = cache && await cache.match(path); if (h) { const b = new Uint8Array(await h.arrayBuffer()); if (b.length === size) { show(size); return b; } } } catch (e) {}
+    for (let turn = 0; ; turn++) {
+      const stop = new AbortController(); let got = 0, timer; const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 12000); };
+      try {
+        alive(); const r = await real(path, { signal: stop.signal, cache: turn ? 'reload' : 'default' });
+        if (r.status === 404) throw Object.assign(new Error('יש גרסה חדשה'), { final: true });
+        if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+        const b = new Uint8Array(size), rd = r.body.getReader();
+        for (;;) { const { done: end, value } = await rd.read(); if (end) break; alive(); if (got + value.length > size) throw new Error('size'); b.set(value, got); got += value.length; show(value.length); }
+        if (got !== size) throw new Error('size');
+        clearTimeout(timer); slow = false; if (cache) cache.put(path, new Response(b.slice())).catch(() => {});
+        return b;
+      } catch (e) {
+        clearTimeout(timer); if (e.final) throw e; slow = true; show(-got); await new Promise(r => setTimeout(r, Math.min(8000, 700 * 2 ** turn)));
+      }
+    }
+  };
+  const next = () => { while (active < 4 && queue.length) { const j = queue.shift(); active++; download(j.f).then(j.ok, j.no).finally(() => { active--; next(); }); } };
+  const part = f => new Promise((ok, no) => { queue.push({ f, ok, no }); next(); });
   if (PACKED) window.fetch = async (u, o) => {
-    const name = String(u && u.url || u).split('?')[0].split('/').pop(), f = PACKED[name];
-    if (!f) return real(u, o);
-    const r = await real(f.path); if (!r.ok || !r.body) throw new Error(name + ' ' + r.status);
-    const count = new TransformStream({ transform(c, t) { done += c.length; fill.style.width = Math.min(96, 100 * done / total) + '%'; t.enqueue(c); } });
-    let rest = '';   // the parts are base64 text (some hosts refuse binary files): decode in groups of 4 characters
-    const text = new TransformStream({ transform(c, t) {
-      const s = rest + new TextDecoder('latin1').decode(c), n = s.length & ~3; rest = s.slice(n);
-      if (n) t.enqueue(Uint8Array.from(atob(s.slice(0, n)), x => x.charCodeAt(0)));
-    } });
-    const body = r.body.pipeThrough(count).pipeThrough(text).pipeThrough(new DecompressionStream('gzip'));
+    const name = String(u && u.url || u).split('?')[0].split('/').pop(), list = PACKED[name];
+    if (!list) return real(u, o);
+    const jobs = list.map(part); jobs.forEach(j => j.catch(() => {})); let i = 0;
+    const body = new ReadableStream({ async pull(c) { if (i >= jobs.length) return c.close(); const b = await jobs[i]; jobs[i++] = null; c.enqueue(b); } }).pipeThrough(new DecompressionStream('gzip'));
     return new Response(body, { status: 200, headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } });
   };
   const engine = new Engine(CONFIG);
