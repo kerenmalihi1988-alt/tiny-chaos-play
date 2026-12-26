@@ -30,8 +30,34 @@ canvas{display:block;outline:none;touch-action:none}
 <script src="index.js"></script>
 <script>
 {
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":11590876,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const PACKED = {"index.wasm": {"path": "index-wasm.txt?v=0.3.0", "gz": 13406344, "raw": 39514754}, "index.pck": {"path": "index-pck.txt?v=0.3.0", "gz": 13976048, "raw": 11590876}};   // filled by tools/web/pack.py: gzip parts + sizes, so phones download ~4x less
+// Phones drop the sound when the player leaves the game, and do not always give it back, even when the browser says
+// that it is running. So: silence on leaving, and on every return close the output and open it again.
+{
+  const Base = window.AudioContext; let ctx = null, busy = false, away = false, seen = -1, at = 0;
+  const limit = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
+  if (Base) window.AudioContext = class extends Base { constructor(...a) { super(...a); ctx = this; } };
+  const wake = async reopen => {
+    if (!ctx || busy || document.hidden || ctx.state === 'closed') return;
+    busy = true;
+    try { if (reopen && ctx.state === 'running') await limit(ctx.suspend(), 400); if (!document.hidden) await limit(ctx.resume(), 800); }
+    finally { busy = false; seen = -1; if (document.hidden) ctx.suspend().catch(() => {}); }
+  };
+  const back = () => { if (document.hidden) return; away = false; wake(true); };
+  const leave = () => { away = true; if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => document.hidden ? leave() : back());
+  window.addEventListener('pagehide', leave); window.addEventListener('pageshow', back);
+  window.addEventListener('blur', () => { away = true; }); window.addEventListener('focus', () => { if (away) back(); });
+  // Some phones allow sound only from a finger lift. Also catches a clock that stands still.
+  for (const e of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(e, () => {
+    if (!ctx) return; if (ctx.state !== 'running') return void wake(false);
+    if (away) return back();
+    const now = performance.now(); if (seen >= 0 && now - at > 500) { if (ctx.currentTime === seen) wake(true); seen = -1; }
+    if (seen < 0) { seen = ctx.currentTime; at = now; }
+  }, { capture: true, passive: true });
+  window.tinyChaosSound = () => wake(true);   // the game's own "resume" button
+}
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":11591260,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const PACKED = {"index.wasm": {"path": "index-wasm.txt?v=0.3.1", "gz": 13406344, "raw": 39514754}, "index.pck": {"path": "index-pck.txt?v=0.3.1", "gz": 13976564, "raw": 11591260}};   // filled by tools/web/pack.py: gzip parts + sizes, so phones download ~4x less
 const load = document.getElementById('load'), fill = document.getElementById('fill'), msg = document.getElementById('msg');
 const fail = e => { console.error(e); msg.textContent = 'המשחק לא נטען: ' + (e && e.message || e) + '. כדאי לרענן את הדף.'; };
 const missing = typeof Engine === 'undefined' ? ['engine'] : Engine.getMissingFeatures({ threads: false });
